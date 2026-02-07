@@ -119,6 +119,47 @@ footer {
     font-size:10px;
     color:#ccc;
 }
+.player-card {
+    background: rgba(40,40,40,.95);
+    border-radius: 12px;
+    padding: 12px;
+    width: 110px;
+    text-align: center;
+    box-shadow: 0 0 12px rgba(0,255,0,.35);
+    transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.player-card:hover {
+    transform: translateY(-8px) scale(1.05);
+    box-shadow: 0 0 25px rgba(0,255,0,.7);
+}
+
+.player-card img {
+    width: 64px;
+    height: 64px;
+    image-rendering: pixelated;
+}
+
+.player-card .name {
+    font-size: 9px;
+    margin-top: 6px;
+    display: block;
+    word-break: break-word;
+}
+
+.player-card .rank {
+    font-size: 8px;
+    margin-top: 4px;
+    color: #ffd700;
+}
+
+.player-card .time {
+    font-size: 8px;
+    margin-top: 4px;
+    color: #81c784;
+}
+
+
 </style>
 </head>
 
@@ -160,6 +201,14 @@ Server IP:<br>
 </div>
 </section>
 
+<div class="players" style="margin-top:30px;">
+    <h3 style="text-align:center; color:#4CAF50;">Online Players</h3>
+    <div id="playerCards"
+         style="display:flex; gap:15px; flex-wrap:wrap; justify-content:center; margin-top:15px;">
+    </div>
+</div>
+
+
 <!-- RULES -->
 <section id="rules">
 <div class="container">
@@ -200,24 +249,51 @@ function copyIP() {
 let playing = false;
 function toggleMusic() {
     const music = document.getElementById("bgMusic");
-    if (!playing) { music.play(); playing = true; }
-    else { music.pause(); playing = false; }
+    playing ? music.pause() : music.play();
+    playing = !playing;
 }
 
-/* SERVER STATUS */
+/* SERVER STATUS + PLAYERS */
 fetch("https://api.mcstatus.io/v2/status/java/46.4.96.60:26558")
 .then(res => res.json())
 .then(data => {
-    document.getElementById("status").innerText =
-        data.online ? "Online ✅" : "Offline ❌";
-    document.getElementById("players").innerText =
-        data.online ? data.players.online + " / " + data.players.max : "0";
+    const statusEl = document.getElementById("status");
+    const playersEl = document.getElementById("players");
+    const cards = document.getElementById("playerCards");
+
+    if (!data.online) {
+        statusEl.innerText = "Offline ❌";
+        playersEl.innerText = "0";
+        return;
+    }
+
+    statusEl.innerText = "Online ✅";
+    playersEl.innerText = data.players.online + " / " + data.players.max;
+
+    if (!data.players.list || data.players.list.length === 0) {
+        cards.innerHTML = "<p style='font-size:10px;'>No players online</p>";
+        return;
+    }
+
+    data.players.list.forEach(player => {
+        const card = document.createElement("div");
+        card.className = "player-card";
+
+        card.innerHTML = `
+            <img src="https://mc-heads.net/avatar/${player.name}/64" alt="${player.name}">
+            <span>${player.name}</span>
+        `;
+
+        cards.appendChild(card);
+    });
 })
 .catch(() => {
     document.getElementById("status").innerText = "Offline ❌";
     document.getElementById("players").innerText = "0";
 });
 </script>
+
+
 
 </body>
 </html>
